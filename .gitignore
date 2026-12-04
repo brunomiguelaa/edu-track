@@ -1,0 +1,34 @@
+# Dependências
+node_modules/
+
+# Build de produção (Vite)
+dist/
+
+# Variáveis de ambiente locais (NUNCA versionar credenciais)
+.env
+.env.local
+.env.*.local
+
+# Cache e logs do Firebase CLI
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+
+# Logs gerais
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Sistema Operacional e IDEs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

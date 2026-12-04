@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="EduTrack — Plataforma SaaS de gestão de ocorrências disciplinares, alertas automáticos de reincidência e acompanhamento pedagógico estudantil.">
+  <meta name="theme-color" content="#4F46E5">
+  <title>EduTrack — Gestão de Ocorrências e Acompanhamento Estudantil</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ==========================================================================
+       TELA DE LOGIN (ACESSO EXCLUSIVO PARA ADMINISTRADORES)
+       ========================================================================== -->
+  <section id="login-section" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-brand-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <h1>EduTrack</h1>
+        <p>Gestão de Ocorrências e Acompanhamento Estudantil</p>
+        <div class="login-badge-restricted">
+          🔒 Acesso Restrito à Equipe Pedagógica
+        </div>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">E-mail de Acesso</label>
+          <input type="email" id="login-email" class="form-control" placeholder="admin@instituicao.demo" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Senha de Acesso</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+
+        <div id="login-error-box" class="login-error-box" style="display: none;"></div>
+
+        <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1rem;">
+          <span>Entrar no Sistema</span>
+        </button>
+      </form>
+
+      <div class="login-divider">
+        <span>ou teste sem configuração</span>
+      </div>
+
+      <button type="button" id="btn-enter-demo" class="btn btn-demo">
+        <span>✨ Explorar Modo Demonstração</span>
+      </button>
+      <p class="login-demo-caption">
+        Acesse o painel completo com dados fictícios, alertas e timeline interativa sem precisar de Firebase.
+      </p>
+
+      <div id="login-demo-hint" class="login-demo-hint" style="display: none;">
+        ℹ️ Credenciais do Firebase (<code>.env</code>) não detectadas neste ambiente. Use o <strong>Modo Demonstração</strong> acima para explorar o sistema agora.
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       PAINEL PRINCIPAL (ACESSO AUTENTICADO)
+       ========================================================================== -->
+  <div id="app-section" class="app-container" style="display: none;">
+
+    <!-- Faixa de Aviso do Modo Demonstração -->
+    <div id="demo-mode-banner" class="demo-mode-banner" style="display: none;">
+      <div class="demo-banner-inner">
+        <span>✨ <strong>Modo Demonstração (Dados 100% Hipotéticos):</strong> todos os estudantes, ocorrências e encaminhamentos exibidos são fictícios e salvos apenas nesta sessão.</span>
+        <button type="button" id="btn-reset-demo" class="btn-demo-reset">↺ Restaurar Dados Iniciais</button>
+      </div>
+    </div>
+
+    <!-- Cabeçalho Principal -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-area">
+          <div class="brand-icon-box" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h2>EduTrack</h2>
+            <span class="brand-subtitle">Unidade Demo • Gestão Estudantil</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-quick-new-occ" class="btn btn-danger btn-sm">
+            <span>+ Lançar Ocorrência</span>
+          </button>
+          <button id="btn-quick-new-student" class="btn btn-primary btn-sm">
+            <span>+ Novo Estudante</span>
+          </button>
+
+          <div class="user-profile-pill">
+            <span class="dot"></span>
+            <span id="admin-user-email">Usuário</span>
+          </div>
+
+          <button id="btn-logout" class="btn btn-outline btn-sm" title="Encerrar Sessão">
+            <span>Sair</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de Navegação em Abas -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="dashboard">
+        📊 Painel
+        <span id="tab-alert-badge" class="tab-badge" style="display: none;">0</span>
+      </button>
+      <button class="tab-btn" data-tab="alunos">👥 Estudantes</button>
+      <button class="tab-btn" data-tab="ocorrencias">📝 Ocorrências</button>
+      <button class="tab-btn" data-tab="encaminhamentos">📋 Encaminhamentos</button>
+    </nav>
+
+    <!-- Área de Conteúdo -->
+    <main class="main-content">
+
+      <!-- ====================================================================
+           ABA 1: PAINEL & ALERTAS DE ENCAMINHAMENTO
+           ==================================================================== -->
+      <section id="tab-dashboard" class="tab-panel active">
+
+        <!-- Bloco de Alerta: Estudantes em Alerta de Encaminhamento -->
+        <div id="alert-3strikes-container" class="alert-3strikes-section" style="display: none;">
+          <div class="alert-section-header">
+            <div class="alert-title-box">
+              <div class="alert-icon-pulse">🚨</div>
+              <div>
+                <h3>Estudantes em Alerta de Encaminhamento</h3>
+                <p>Estudantes que atingiram o limite de ocorrências (3 no 1º ciclo ou reincidência após encaminhamento anterior). A equipe pedagógica deve realizar intervenção.</p>
+              </div>
+            </div>
+            <span id="alert-count-tag" class="badge alert-count-badge">
+              0 Estudante(s) Pendente(s)
+            </span>
+          </div>
+
+          <div id="strikes-cards-grid" class="strikes-grid">
+            <!-- Cards de Estudantes em alerta injetados dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- Cards de Métricas Rápidas -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-icon blue">👥</div>
+            <div class="metric-data">
+              <h4 id="stat-total-students">0</h4>
+              <p>Estudantes Cadastrados</p>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon amber">📝</div>
+            <div class="metric-data">
+              <h4 id="stat-total-occurrences">0</h4>
+              <p>Ocorrências Registradas</p>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon red">🚨</div>
+            <div class="metric-data">
+              <h4 id="stat-alert-students">0</h4>
+              <p>Em Alerta de Encaminhamento</p>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon green">✅</div>
+            <div class="metric-data">
+              <h4 id="stat-total-encaminhamentos">0</h4>
+              <p>Encaminhamentos Realizados</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela Geral de Estudantes (Ranking) -->
+        <div class="content-card">
+          <div class="card-topbar">
+            <div>
+              <h3>Acompanhamento de Estudantes e Ocorrências</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Ordenação por ocorrências acumuladas e histórico de encaminhamentos.</p>
+            </div>
+            <div class="filters-bar">
+              <div class="search-input-box">
+                <span class="search-icon-svg">🔍</span>
+                <input type="text" id="dashboard-search" placeholder="Buscar estudante ou turma...">
+              </div>
+              <button id="btn-export-excel-dashboard" class="btn btn-export" title="Exportar planilha completa de estudantes, ocorrências e encaminhamentos">
+                <span>📥 Exportar Relatório Excel</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Estudante</th>
+                  <th>Turma</th>
+                  <th>Coordenador</th>
+                  <th>Condições</th>
+                  <th>Encaminhamentos</th>
+                  <th>Total Ocorrências</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-students-tbody">
+                <tr>
+                  <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Carregando dados...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ====================================================================
+           ABA 2: ESTUDANTES
+           ==================================================================== -->
+      <section id="tab-alunos" class="tab-panel">
+        <div class="content-card">
+          <div class="card-topbar">
+            <div>
+              <h3>Módulo de Estudantes</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Cadastro, edição e gestão de fichas individuais de estudantes.</p>
+            </div>
+            <div class="filters-bar">
+              <div class="search-input-box">
+                <span class="search-icon-svg">🔍</span>
+                <input type="text" id="alunos-search-input" placeholder="Filtrar por nome, turma ou coordenador...">
+              </div>
+              <select id="alunos-filter-turma" class="form-control" style="width: auto; padding: 0.55rem 0.95rem;">
+                <option value="">Todas as Turmas</option>
+              </select>
+              <button id="btn-export-excel" class="btn btn-export" title="Exportar planilha de estudantes e ocorrências">
+                <span>📥 Exportar Excel</span>
+              </button>
+              <button id="btn-modal-add-student" class="btn btn-primary">
+                <span>+ Cadastrar Estudante</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nome do Estudante</th>
+                  <th>Turma</th>
+                  <th>Coordenador</th>
+                  <th>Laudo</th>
+                  <th>Tutor</th>
+                  <th>Encaminhamentos</th>
+                  <th>Total Ocorrências</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="alunos-table-tbody">
+                <tr>
+                  <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">Carregando estudantes...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           ABA 3: OCORRÊNCIAS
+           ==================================================================== -->
+      <section id="tab-ocorrencias" class="tab-panel">
+        <div class="content-card">
+          <div class="card-topbar">
+            <div>
+              <h3>Registro de Ocorrências</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Histórico de todos os acontecimentos registrados.</p>
+            </div>
+            <div class="filters-bar">
+              <div class="search-input-box">
+                <span class="search-icon-svg">🔍</span>
+                <input type="text" id="occ-search-input" placeholder="Buscar por estudante ou descrição...">
+              </div>
+              <select id="occ-filter-tipo" class="form-control" style="width: auto; padding: 0.55rem 0.95rem;">
+                <option value="">Todos os Motivos</option>
+                <option value="Indisciplina">Indisciplina</option>
+                <option value="Conflito com Colega">Conflito com Colega</option>
+                <option value="Desrespeito ao Educador">Desrespeito ao Educador</option>
+                <option value="Uso Inadequado de Celular">Uso de Celular</option>
+                <option value="Atraso Reiterado">Atrasos</option>
+                <option value="Dano ao Patrimônio">Dano ao Patrimônio</option>
+                <option value="Descumprimento de Regras">Descumprimento de Regras</option>
+                <option value="Outros">Outros</option>
+              </select>
+              <button id="btn-modal-add-occ" class="btn btn-danger">
+                <span>+ Registrar Ocorrência</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Data e Hora</th>
+                  <th>Estudante</th>
+                  <th>Turma</th>
+                  <th>Motivo / Tipo</th>
+                  <th>Descrição do Acontecimento</th>
+                  <th>Nº Ocorrência</th>
+                  <th>Registrado Por</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="occurrences-table-tbody">
+                <tr>
+                  <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">Carregando ocorrências...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           ABA 4: ENCAMINHAMENTOS
+           ==================================================================== -->
+      <section id="tab-encaminhamentos" class="tab-panel">
+        <div class="content-card">
+          <div class="card-topbar">
+            <div>
+              <h3>Histórico de Encaminhamentos</h3>
+              <p style="font-size: 0.85rem; color: var(--text-secondary);">Ações pedagógicas, reuniões com famílias e intervenções realizadas pela coordenação.</p>
+            </div>
+            <div class="search-input-box">
+              <span class="search-icon-svg">🔍</span>
+              <input type="text" id="enc-search-input" placeholder="Buscar encaminhamento...">
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Data do Encaminhamento</th>
+                  <th>Estudante</th>
+                  <th>Turma</th>
+                  <th>Tipo de Encaminhamento</th>
+                  <th>Ações & Observações</th>
+                  <th>Responsável</th>
+                  <th>Nº Encaminhamento</th>
+                </tr>
+              </thead>
+              <tbody id="encaminhamentos-table-tbody">
+                <tr>
+                  <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Carregando encaminhamentos...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       MODAIS DO SISTEMA
+       ========================================================================== -->
+
+  <!-- Modal 1: Cadastro de Estudante -->
+  <div id="modal-student" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-student-title">Cadastrar Novo Estudante</h3>
+        <button class="modal-close-btn" data-close="modal-student">&times;</button>
+      </div>
+      <form id="form-student">
+        <input type="hidden" id="student-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="student-nome">Nome Completo do Estudante *</label>
+            <input type="text" id="student-nome" class="form-control" placeholder="Ex: Ana Clara Souza" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="student-turma">Turma / Série *</label>
+              <input type="text" id="student-turma" class="form-control" placeholder="Ex: 8º Ano B / 1ª Série EM" required>
+            </div>
+
+            <div class="form-group">
+              <label for="student-coordenador">Coordenador Responsável *</label>
+              <input type="text" id="student-coordenador" class="form-control" placeholder="Ex: Mariana Costa" required>
+            </div>
+          </div>
+
+          <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+            <label class="checkbox-group">
+              <input type="checkbox" id="student-laudo">
+              <span><strong>Possui Laudo Médico / Pedagógico</strong> (Acompanhamento especializado)</span>
+            </label>
+
+            <label class="checkbox-group">
+              <input type="checkbox" id="student-tutor">
+              <span><strong>Possui Tutor / Monitor de Apoio</strong></span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-student">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Estudante</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Registro de Ocorrência -->
+  <div id="modal-occurrence" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-occurrence-title">Registrar Ocorrência</h3>
+        <button class="modal-close-btn" data-close="modal-occurrence">&times;</button>
+      </div>
+      <form id="form-occurrence">
+        <input type="hidden" id="occ-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="occ-student-select">Selecionar Estudante *</label>
+            <select id="occ-student-select" class="form-control" required>
+              <option value="">Selecione um estudante cadastrado...</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="occ-tipo">Motivo / Categoria *</label>
+              <select id="occ-tipo" class="form-control" required>
+                <option value="Indisciplina">Indisciplina em Sala</option>
+                <option value="Conflito com Colega">Conflito / Agressão com Colega</option>
+                <option value="Desrespeito ao Educador">Desrespeito ao Educador/Funcionário</option>
+                <option value="Uso Inadequado de Celular">Uso Inadequado de Celular / Eletrônicos</option>
+                <option value="Atraso Reiterado">Atraso Reiterado</option>
+                <option value="Dano ao Patrimônio">Dano ao Patrimônio</option>
+                <option value="Descumprimento de Regras">Descumprimento das Regras Institucionais</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="occ-datetime">Data e Horário</label>
+              <input type="datetime-local" id="occ-datetime" class="form-control">
+              <small style="font-size: 0.75rem; color: var(--text-muted);">Deixe em branco para registrar o momento atual.</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="occ-descricao">Descrição do Acontecimento * (Detalhamento dos Fatos)</label>
+            <textarea id="occ-descricao" class="form-control" rows="4" placeholder="Descreva detalhadamente o ocorrido, contexto, pessoas envolvidas e primeiras medidas tomadas..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-occurrence">Cancelar</button>
+          <button type="submit" id="btn-submit-occ" class="btn btn-danger">Confirmar Ocorrência</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Registro de Encaminhamento Pedagógico -->
+  <div id="modal-encaminhamento" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header" style="background: var(--danger-50);">
+        <h3 style="color: var(--danger-900);">📋 Registrar Encaminhamento</h3>
+        <button class="modal-close-btn" data-close="modal-encaminhamento">&times;</button>
+      </div>
+      <form id="form-encaminhamento">
+        <input type="hidden" id="enc-student-id">
+        <div class="modal-body">
+          <div style="background: var(--danger-100); color: var(--danger-900); padding: 0.85rem 1rem; border-radius: var(--radius-md); font-size: 0.875rem; margin-bottom: 1.25rem;">
+            <strong>Estudante:</strong> <span id="enc-student-name-display" style="font-weight: 700;">---</span> (<span id="enc-student-turma-display">---</span>)<br>
+            <span style="font-size: 0.8rem;">Ao registrar este encaminhamento, a pendência de intervenção deste estudante será concluída, mantendo todo o histórico preservado.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="enc-tipo">Tipo de Encaminhamento / Intervenção *</label>
+            <select id="enc-tipo" class="form-control" required>
+              <option value="Reunião com os Responsáveis">Reunião Presencial com os Responsáveis</option>
+              <option value="Orientação Pedagógica Individual">Orientação Pedagógica / Devolutiva Individual</option>
+              <option value="Apoio e Encaminhamento Psicológico">Encaminhamento para Apoio Psicológico / Psicopedagógico</option>
+              <option value="Termo de Compromisso Disciplinar">Termo de Compromisso / Acordo Disciplinar</option>
+              <option value="Conselho de Classe Extraordinário">Conselho de Classe Extraordinário</option>
+              <option value="Plano de Intervenção Personalizado">Plano de Intervenção Personalizado</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="enc-responsavel">Responsável pelo Encaminhamento / Atendimento *</label>
+            <input type="text" id="enc-responsavel" class="form-control" placeholder="Ex: Coordenação Pedagógica / Psicologia Escolar" required>
+          </div>
+
+          <div class="form-group">
+            <label for="enc-observacoes">Ações Realizadas e Observações Pedagógicas *</label>
+            <textarea id="enc-observacoes" class="form-control" rows="4" placeholder="Descreva os combinados, encaminhamentos práticos, prazos e orientações passadas à família e ao estudante..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="modal-encaminhamento">Cancelar</button>
+          <button type="submit" class="btn btn-success">Salvar Encaminhamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Ficha Completa do Estudante (Timeline & Impressão) -->
+  <div id="modal-student-profile" class="modal-backdrop">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Ficha Individual do Estudante</h3>
+        <div>
+          <button id="btn-print-profile" class="btn btn-outline btn-sm" style="margin-right: 0.5rem;">
+            🖨️ Imprimir Ficha
+          </button>
+          <button class="modal-close-btn" data-close="modal-student-profile">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" id="student-profile-content">
+        <!-- Injetado dinamicamente via JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close="modal-student-profile">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Toasts de Notificação -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Scripts Modulares JS -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

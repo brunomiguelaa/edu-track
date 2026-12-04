@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Regra Global Restrita: Nenhuma leitura ou escrita é permitida sem login (Auth)
+    // 100% compatível com o plano gratuito (Spark) do Firebase
+    
+    match /students/{studentId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /occurrences/{occurrenceId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /encaminhamentos/{encaminhamentoId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Bloqueia qualquer outro caminho não especificado
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

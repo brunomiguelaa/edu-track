@@ -1,0 +1,18 @@
+{
+  "name": "EduTrack — Gestão de Ocorrências e Acompanhamento Estudantil",
+  "short_name": "EduTrack",
+  "description": "Plataforma web para gestão de ocorrências disciplinares, alertas de reincidência e encaminhamentos pedagógicos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
